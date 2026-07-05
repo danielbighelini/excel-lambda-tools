@@ -1,0 +1,125 @@
+{
+  "name": "excel-lambda-tools",
+  "displayName": "Excel Lambda Tools",
+  "description": "Professional tooling for extracting and synchronizing Excel LAMBDA functions from workbook Name Manager.",
+  "version": "0.1.0",
+  "publisher": "DanielBighelini",
+  "author": {
+    "name": "Daniel Becker Bighelini",
+    "email": "danielbighelini@gmail.com"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DanielBighelini/excel-lambda-tools.git"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "excelLambda.extract",
+        "title": "Extract LAMBDA Functions",
+        "category": "Excel Lambda Tools"
+      },
+      {
+        "command": "excelLambda.syncAll",
+        "title": "Sync ALL LAMBDA functions",
+        "category": "Excel Lambda Tools"
+      },
+      {
+        "command": "excelLambda.sync",
+        "title": "Sync [name_function] with workbook",
+        "category": "Excel Lambda Tools"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "excelLambdaTools.submenu",
+        "label": "Excel Lambda Tools"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "submenu": "excelLambdaTools.submenu",
+          "group": "navigation@50",
+          "when": "resourceExtname == .xls || resourceExtname == .xlsx || resourceExtname == .xlsm || resourceExtname == .lambda"
+        },
+        {
+          "command": "excelLambda.extract",
+          "submenu": "excelLambdaTools.submenu",
+          "group": "1_main",
+          "when": "resourceExtname == .xls || resourceExtname == .xlsx || resourceExtname == .xlsm"
+        },
+        {
+          "command": "excelLambda.syncAll",
+          "submenu": "excelLambdaTools.submenu",
+          "group": "2_main",
+          "when": "resourceExtname == .xls || resourceExtname == .xlsx || resourceExtname == .xlsm"
+        },
+        {
+          "command": "excelLambda.sync",
+          "submenu": "excelLambdaTools.submenu",
+          "group": "1_main",
+          "when": "resourceExtname == .lambda"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "excelLambda.extract"
+        },
+        {
+          "command": "excelLambda.sync"
+        },
+        {
+          "command": "excelLambda.syncAll"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Excel Lambda Tools",
+      "properties": {
+        "excelLambda.localization.locale": {
+          "type": "string",
+          "default": "pt-BR",
+          "description": "Locale used for localized formula preview in .lambda files (e.g. pt-BR, en-US, es-ES, fr-FR, de-DE)."
+        },
+        "excelLambda.localization.customMapFilePath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional JSON file path for user-defined formula mapping. Absolute path or workspace-relative path."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
+    "test": "vitest run",
+    "package": "npm run build && vsce package",
+    "vscode:prepublish": "npm run build"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/vscode": "^1.100.0",
+    "@typescript-eslint/eslint-plugin": "^8.21.0",
+    "@typescript-eslint/parser": "^8.21.0",
+    "esbuild": "^0.24.0",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8",
+    "@vscode/vsce": "^3.2.2"
+  }
+}

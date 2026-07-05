@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "XLOOKUP": "PROCX",
+    "FILTER": "FILTRAR"
+  },
+  "booleans": {
+    "TRUE": "VERDADEIRO",
+    "FALSE": "FALSO"
+  }
+}

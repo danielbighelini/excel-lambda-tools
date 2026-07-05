@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "IF": "SI",
+    "OR": "O",
+    "AND": "Y",
+    "NOT": "NO",
+    "LET": "LET",
+    "LAMBDA": "LAMBDA"
+  },
+  "booleans": {
+    "TRUE": "VERDADERO",
+    "FALSE": "FALSO"
+  }
+}
