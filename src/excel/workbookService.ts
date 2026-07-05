@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import type { LambdaFunction } from '../models';
 import { FormulaParserService } from '../parser';
 import { WorkbookBackupService } from '../services/workbookBackupService';
+import { WorkbookXmlEditor } from './workbookXmlEditor';
 
 interface DefinedNameRecord {
   readonly Name: string;
@@ -9,14 +10,6 @@ interface DefinedNameRecord {
   readonly Sheet?: number;
   readonly Comment?: string;
   readonly Description?: string;
-}
-
-interface MutableDefinedNameRecord {
-  Name: string;
-  Ref: string;
-  Sheet?: number;
-  Comment?: string;
-  Description?: string;
 }
 
 export interface ScopeValidationResult {
@@ -76,23 +69,15 @@ function validateScope(scope: string, sheetNames: readonly string[]): ScopeValid
   return { isValid: true };
 }
 
-function resolveBookType(workbookPath: string): 'xls' | 'xlsx' | 'xlsm' {
-  const normalized = workbookPath.toLowerCase();
-  if (normalized.endsWith('.xlsm')) {
-    return 'xlsm';
-  }
-
-  if (normalized.endsWith('.xls')) {
-    return 'xls';
-  }
-
-  return 'xlsx';
-}
-
 export class WorkbookService {
   private readonly parser = new FormulaParserService();
+  private readonly xmlEditor = new WorkbookXmlEditor();
 
   constructor(private readonly backupService: WorkbookBackupService = new WorkbookBackupService()) {}
+
+  public async createBackup(workbookPath: string): Promise<string> {
+    return this.backupService.createBackup(workbookPath);
+  }
 
   public readDefinedNames(workbookPath: string): readonly LambdaFunction[] {
     const workbook = XLSX.readFile(workbookPath, {
@@ -106,11 +91,12 @@ export class WorkbookService {
 
     const mapped = names.map((entry) => {
       const parsed = this.parser.parse(entry.Name, entry.Ref);
+      const description = entry.Comment ?? entry.Description;
       return {
         name: parsed.name,
         scope: resolveDefinedNameScope(entry, sheetNames),
         formula: parsed.formula,
-        description: entry.Comment ?? entry.Description,
+        ...(description !== undefined ? { description } : {}),
         sourceWorkbookPath: workbookPath,
         sourceDefinedNameRef: entry.Ref
       } satisfies LambdaFunction;
@@ -138,54 +124,14 @@ export class WorkbookService {
   public async upsertLambdaDefinedName(
     workbookPath: string,
     lambdaFunction: LambdaFunction
-  ): Promise<{ backupPath: string; action: 'created' | 'updated' }> {
-    const workbook = XLSX.readFile(workbookPath, {
-      cellFormula: true,
-      bookVBA: true,
-      dense: true
-    });
-
-    workbook.Workbook ??= { Names: [] };
-    workbook.Workbook.Names ??= [];
-    const sheetNames = workbook.SheetNames ?? [];
-
-    const names = workbook.Workbook.Names as MutableDefinedNameRecord[];
-    const scopeValidation = validateScope(lambdaFunction.scope, sheetNames);
-    if (!scopeValidation.isValid) {
-      throw new Error(scopeValidation.reason ?? `Invalid scope: ${lambdaFunction.scope}.`);
-    }
-
-    const existingIndex = names.findIndex((entry) => {
-      const entryScope = resolveDefinedNameScope(entry, sheetNames);
-      return entry.Name === lambdaFunction.name && entryScope === lambdaFunction.scope;
-    });
-    const targetSheetIndex = resolveSheetIndexFromScope(lambdaFunction.scope, sheetNames);
-
-    const action: 'created' | 'updated' = existingIndex >= 0 ? 'updated' : 'created';
-    if (existingIndex >= 0) {
-      const existing = names[existingIndex];
-      names[existingIndex] = {
-        Name: lambdaFunction.name,
-        Ref: lambdaFunction.formula,
-        Sheet: targetSheetIndex,
-        Comment: lambdaFunction.description ?? existing?.Comment,
-        Description: lambdaFunction.description ?? existing?.Description
-      };
-    } else {
-      names.push({
-        Name: lambdaFunction.name,
-        Ref: lambdaFunction.formula,
-        Sheet: targetSheetIndex,
-        Comment: lambdaFunction.description,
-        Description: lambdaFunction.description
-      });
-    }
-
-    const backupPath = await this.backupService.createBackup(workbookPath);
-    XLSX.writeFile(workbook, workbookPath, {
-      bookType: resolveBookType(workbookPath)
-    });
-
-    return { backupPath, action };
+  ): Promise<{ action: 'created' | 'updated' }> {
+    const action = await this.xmlEditor.upsertDefinedName(
+      workbookPath,
+      lambdaFunction.name,
+      lambdaFunction.formula,
+      lambdaFunction.scope,
+      lambdaFunction.description
+    );
+    return { action };
   }
 }

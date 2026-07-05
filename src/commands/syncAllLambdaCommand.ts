@@ -68,6 +68,9 @@ export function createSyncAllLambdaCommand(
       let updated = 0;
       let skippedByScope = 0;
 
+      const backupPath = await workbookService.createBackup(workbookUri.fsPath);
+      output.appendLine(`Backup created: ${backupPath}`);
+
       for (const lambdaFunction of lambdaFunctions) {
         const scopeValidation = workbookService.validateLambdaScope(
           workbookUri.fsPath,
@@ -91,7 +94,7 @@ export function createSyncAllLambdaCommand(
         }
 
         output.appendLine(
-          `Synced ${lambdaFunction.name} (${result.action}) -> ${workbookUri.fsPath}; backup: ${result.backupPath}`
+          `Synced ${lambdaFunction.name} (${result.action}) -> ${workbookUri.fsPath}`
         );
       }
 

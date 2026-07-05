@@ -152,14 +152,16 @@ export function createSyncLambdaCommand(output: vscode.OutputChannel): (uri?: vs
         lambdaFunction
       );
 
+      const backupPath = await workbookService.createBackup(workbookUri.fsPath);
+
       output.appendLine(
         `Synced ${lambdaFunction.name} (${syncResult.action}) -> ${workbookUri.fsPath}`
       );
-      output.appendLine(`Backup created: ${syncResult.backupPath}`);
+      output.appendLine(`Backup created: ${backupPath}`);
       output.show(true);
 
       void vscode.window.showInformationMessage(
-        `LAMBDA synced (${syncResult.action}). Backup saved at: ${syncResult.backupPath}`
+        `LAMBDA synced (${syncResult.action}). Backup saved at: ${backupPath}`
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown sync error.';
