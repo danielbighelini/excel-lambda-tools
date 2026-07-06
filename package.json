@@ -2,7 +2,7 @@
   "name": "excel-lambda-tools-dbb",
   "displayName": "Excel Lambda Tools DBB",
   "description": "Professional tooling for extracting and synchronizing Excel LAMBDA functions from workbook Name Manager.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "DanielBighelini",
   "author": {
     "name": "Daniel Becker Bighelini",
