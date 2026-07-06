@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { access } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { WorkbookService } from '../excel/workbookService';
+import type { LambdaFunction } from '../models';
 import { LambdaFileRepository } from '../services';
 import { getWorkbookIdentityFolderName } from '../utils/workbookIdentity';
 
@@ -67,9 +68,7 @@ export function createSyncAllLambdaCommand(
       let created = 0;
       let updated = 0;
       let skippedByScope = 0;
-
-      const backupPath = await workbookService.createBackup(workbookUri.fsPath);
-      output.appendLine(`Backup created: ${backupPath}`);
+      const lambdasToSync: LambdaFunction[] = [];
 
       for (const lambdaFunction of lambdaFunctions) {
         const scopeValidation = workbookService.validateLambdaScope(
@@ -85,8 +84,26 @@ export function createSyncAllLambdaCommand(
           continue;
         }
 
-        const result = await workbookService.upsertLambdaDefinedName(workbookUri.fsPath, lambdaFunction);
+        lambdasToSync.push(lambdaFunction);
+      }
 
+      if (lambdasToSync.length === 0) {
+        output.show(true);
+        void vscode.window.showWarningMessage(
+          `No LAMBDA functions were synced. Skipped by scope: ${skippedByScope}.`
+        );
+        return;
+      }
+
+      const backupPath = await workbookService.createBackup(workbookUri.fsPath);
+      output.appendLine(`Backup created: ${backupPath}`);
+
+      const results = await workbookService.upsertLambdaDefinedNames(
+        workbookUri.fsPath,
+        lambdasToSync
+      );
+
+      for (const result of results) {
         if (result.action === 'created') {
           created += 1;
         } else {
@@ -94,7 +111,7 @@ export function createSyncAllLambdaCommand(
         }
 
         output.appendLine(
-          `Synced ${lambdaFunction.name} (${result.action}) -> ${workbookUri.fsPath}`
+          `Synced ${result.lambdaName} (${result.action}) -> ${workbookUri.fsPath}`
         );
       }
 

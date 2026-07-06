@@ -3,6 +3,7 @@ import type { LambdaFunction } from '../models';
 import { FormulaParserService } from '../parser';
 import { WorkbookBackupService } from '../services/workbookBackupService';
 import { WorkbookXmlEditor } from './workbookXmlEditor';
+import type { DefinedNameUpsertInput } from './workbookXmlEditor';
 
 interface DefinedNameRecord {
   readonly Name: string;
@@ -69,6 +70,20 @@ function validateScope(scope: string, sheetNames: readonly string[]): ScopeValid
   return { isValid: true };
 }
 
+function toDefinedNameUpsertInput(lambdaFunction: LambdaFunction): DefinedNameUpsertInput {
+  return {
+    name: lambdaFunction.name,
+    formula: lambdaFunction.formula,
+    scope: lambdaFunction.scope,
+    ...(lambdaFunction.description !== undefined
+      ? { description: lambdaFunction.description }
+      : {}),
+    ...(lambdaFunction.rawFormulaSnapshot !== undefined
+      ? { rawFormulaSnapshot: lambdaFunction.rawFormulaSnapshot }
+      : {})
+  };
+}
+
 export class WorkbookService {
   private readonly parser = new FormulaParserService();
   private readonly xmlEditor = new WorkbookXmlEditor();
@@ -127,11 +142,18 @@ export class WorkbookService {
   ): Promise<{ action: 'created' | 'updated' }> {
     const action = await this.xmlEditor.upsertDefinedName(
       workbookPath,
-      lambdaFunction.name,
-      lambdaFunction.formula,
-      lambdaFunction.scope,
-      lambdaFunction.description
+      toDefinedNameUpsertInput(lambdaFunction)
     );
     return { action };
+  }
+
+  public async upsertLambdaDefinedNames(
+    workbookPath: string,
+    lambdaFunctions: readonly LambdaFunction[]
+  ): Promise<readonly { readonly lambdaName: string; readonly action: 'created' | 'updated' }[]> {
+    return this.xmlEditor.upsertDefinedNames(
+      workbookPath,
+      lambdaFunctions.map((lambdaFunction) => toDefinedNameUpsertInput(lambdaFunction))
+    );
   }
 }

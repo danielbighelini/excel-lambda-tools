@@ -91,14 +91,20 @@ function parseLambdaFile(content: string): ParsedLambdaFile {
     rawFormulaSnapshot = rawLines.join('\n').trim() || undefined;
   }
 
+  const description = descriptionLine?.replace('Description: ', '').trim();
+  const sourceWorkbookName = sourceWorkbookLine?.replace('Source Workbook: ', '').trim();
+  const sourceWorkbookFolder = sourceWorkbookFolderLine
+    ?.replace('Source Workbook Folder: ', '')
+    .trim();
+
   return {
     name,
     scope: scopeLine?.replace('Scope: ', '').trim() ?? 'Workbook',
-    description: descriptionLine?.replace('Description: ', '').trim(),
     formula,
-    rawFormulaSnapshot,
-    sourceWorkbookName: sourceWorkbookLine?.replace('Source Workbook: ', '').trim(),
-    sourceWorkbookFolder: sourceWorkbookFolderLine?.replace('Source Workbook Folder: ', '').trim()
+    ...(description !== undefined ? { description } : {}),
+    ...(rawFormulaSnapshot !== undefined ? { rawFormulaSnapshot } : {}),
+    ...(sourceWorkbookName !== undefined ? { sourceWorkbookName } : {}),
+    ...(sourceWorkbookFolder !== undefined ? { sourceWorkbookFolder } : {})
   };
 }
 
@@ -107,17 +113,24 @@ export class LambdaFileRepository {
     const content = await readFile(filePath, { encoding: 'utf8' });
     const parsed = parseLambdaFile(content);
 
+    const lambdaFunction: LambdaFunction = {
+      name: parsed.name,
+      scope: parsed.scope,
+      formula: parsed.formula,
+      sourceWorkbookPath: workbookPath,
+      sourceDefinedNameRef: basename(filePath),
+      ...(parsed.description !== undefined ? { description: parsed.description } : {}),
+      ...(parsed.rawFormulaSnapshot !== undefined ? { rawFormulaSnapshot: parsed.rawFormulaSnapshot } : {})
+    };
+
     return {
-      lambdaFunction: {
-        name: parsed.name,
-        scope: parsed.scope,
-        description: parsed.description,
-        formula: parsed.formula,
-        sourceWorkbookPath: workbookPath,
-        sourceDefinedNameRef: basename(filePath)
-      },
-      sourceWorkbookName: parsed.sourceWorkbookName,
-      sourceWorkbookFolder: parsed.sourceWorkbookFolder
+      lambdaFunction,
+      ...(parsed.sourceWorkbookName !== undefined
+        ? { sourceWorkbookName: parsed.sourceWorkbookName }
+        : {}),
+      ...(parsed.sourceWorkbookFolder !== undefined
+        ? { sourceWorkbookFolder: parsed.sourceWorkbookFolder }
+        : {})
     };
   }
 
@@ -137,10 +150,11 @@ export class LambdaFileRepository {
       lambdas.push({
         name: parsed.name,
         scope: parsed.scope,
-        description: parsed.description,
         formula: parsed.formula,
         sourceWorkbookPath: workbookPath,
-        sourceDefinedNameRef: parsed.formula
+        sourceDefinedNameRef: parsed.formula,
+        ...(parsed.description !== undefined ? { description: parsed.description } : {}),
+        ...(parsed.rawFormulaSnapshot !== undefined ? { rawFormulaSnapshot: parsed.rawFormulaSnapshot } : {})
       });
     }
 

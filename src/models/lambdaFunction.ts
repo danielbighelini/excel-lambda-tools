@@ -5,6 +5,7 @@ export interface LambdaFunction {
   readonly description?: string;
   readonly sourceWorkbookPath: string;
   readonly sourceDefinedNameRef: string;
+  readonly rawFormulaSnapshot?: string;
 }
 
 export interface ParsedLambdaMetadata {

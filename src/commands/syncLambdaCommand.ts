@@ -147,12 +147,12 @@ export function createSyncLambdaCommand(output: vscode.OutputChannel): (uri?: vs
         return;
       }
 
+      const backupPath = await workbookService.createBackup(workbookUri.fsPath);
+
       const syncResult = await workbookService.upsertLambdaDefinedName(
         workbookUri.fsPath,
         lambdaFunction
       );
-
-      const backupPath = await workbookService.createBackup(workbookUri.fsPath);
 
       output.appendLine(
         `Synced ${lambdaFunction.name} (${syncResult.action}) -> ${workbookUri.fsPath}`
