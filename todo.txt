@@ -1,0 +1,25 @@
+- Quero que os arquivos lambda sejam gerados em formato JSON contendo as seguintes chaves:
+    name, scope, source_workbook, source_folder,
+    description, formula, formula_local, formula_raw, timestamp
+- As funcoes LAMBDA estao sendo exportadas com problemas de codificação na acentuação das descriptions.
+- O campo description está sendo criado nos arquivos apenas quando existe uma descrição na funcao lambda.
+- criar uma estrutura make para fazer builds
+- atualizar a documentação do projeto.
+- Quando o sync for feito, é necessário saber o atributo formula_raw está de acordo com o atributo formula. Caso nao esteja, o atributo formula_raw deve ser gerado automaticamente a partir do atributo formula. E só depois disso, a formula deve ser atualizada no workbook.
+
+
+Name: FX.TEXTO.MAIUSCULA
+Scope: Workbook
+Source Workbook: Busca inteligente.xlsx
+Source Workbook Folder: Busca inteligente__xlsx
+Description: Converter qualquer valor para texto e retornar sua representaÃÂ§ÃÂ£o em letras maiÃÂºsculas.
+
+Formula:
+=LAMBDA(texto,LET(_texto, TEXT(texto, "@"), _resultado, UPPER(_texto), _resultado))
+
+Localized Formula (pt-BR) - Preview Only:
+=LAMBDA(texto,LET(_texto, TEXTO(texto, "@"), _resultado, MAIÚSCULA(_texto), _resultado))
+
+Raw Formula Snapshot (en-US) - Preview Only:
+=_xlfn.LAMBDA(_xlpm.texto,_xlfn.LET(_xlpm._texto, TEXT(_xlpm.texto, "@"), _xlpm._resultado, UPPER(_xlpm._texto), _xlpm._resultado))
+
